@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMI Loan Calculator</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #1a1a2e;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(139,0,0,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 90%, rgba(180,50,0,0.12) 0%, transparent 60%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+      padding: 40px 24px;
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* ── Calculator Card ────────────────────────────────────────── */
+    .card {
+      background: #f5f0e8;
+      border-radius: 4px;
+      overflow: hidden;
+      width: 340px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #8b0000 0%, #a01010 100%);
+      color: #fff;
+      text-align: center;
+      padding: 12px 16px;
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .card-body { padding: 24px 20px 16px; }
+
+    /* ── Form Rows ─────────────────────────────────────────────── */
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: #333;
+      white-space: nowrap;
+    }
+
+    input[type="number"], select {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      padding: 5px 8px;
+      border: 1px solid #bbb;
+      border-radius: 3px;
+      background: #fff;
+      color: #111;
+      width: 120px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: #8b0000;
+    }
+
+    /* remove number input arrows */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .prefix { font-size: 0.78rem; color: #333; font-weight: 500; }
+
+    /* ── Buttons ───────────────────────────────────────────────── */
+    .btn-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+      gap: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 9px 0;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid #999;
+      background: #e8e2d8;
+      color: #222;
+    }
+    button:hover { background: #d5cec2; border-color: #777; }
+    button.primary {
+      background: linear-gradient(135deg, #8b0000, #a52020);
+      color: #fff;
+      border-color: #8b0000;
+    }
+    button.primary:hover { background: linear-gradient(135deg, #700000, #8b0000); }
+
+    /* ── Answer Box ────────────────────────────────────────────── */
+    .answer-box {
+      margin-top: 16px;
+      border: 1px solid #bbb;
+      border-radius: 3px;
+      padding: 10px 12px;
+      background: #fff;
+      min-height: 64px;
+    }
+
+    .answer-label {
+      font-size: 0.72rem;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .answer-line {
+      font-size: 0.84rem;
+      color: #111;
+      line-height: 1.7;
+      display: none;           /* hidden until result arrives */
+    }
+
+    .answer-line span {
+      color: #8b0000;
+      font-weight: 600;
+    }
+
+    /* ── Formula Panel ─────────────────────────────────────────── */
+    .formula-panel {
+      max-width: 320px;
+      color: #e8e0d0;
+    }
+
+    .formula-box {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .formula-eq {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.5rem;
+      color: #f5ebe0;
+      margin-bottom: 12px;
+    }
+
+    .fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .fraction .num {
+      border-bottom: 1.5px solid #f5ebe0;
+      padding-bottom: 2px;
+      margin-bottom: 2px;
+      font-size: 0.95rem;
+    }
+
+    .fraction .den { font-size: 0.95rem; }
+
+    .legend {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      padding: 16px 20px;
+    }
+
+    .legend-title {
+      font-family: 'Crimson Pro', serif;
+      font-size: 0.9rem;
+      color: #f5c6a0;
+      margin-bottom: 10px;
+    }
+
+    .legend p {
+      font-size: 0.78rem;
+      color: #c8bfb0;
+      line-height: 1.9;
+    }
+
+    .legend strong { color: #f5ebe0; font-style: italic; }
+  </style>
+</head>
+<body>
+
+  <!-- ── EMI Calculator Card ─────────────────────────────────── -->
+  <div class="card">
+
+    <div class="card-header">EMI Loan Calculator</div>
+
+    <div class="card-body">
+
+      <!-- Loan Amount -->
+      <div class="form-row">
+        <label for="principal">Loan Amount:</label>
+        <span class="prefix">$</span>
+        <input type="number" id="principal" value="16500" step="100" min="0" />
+      </div>
+
+      <!-- Loan Tenure -->
+      <div class="form-row">
+        <label for="tenure">Loan Tenure:</label>
+        <input type="number" id="tenure" value="36" min="1" style="width:70px;" />
+        <select id="tenureUnit">
+          <option value="months" selected>months</option>
+          <option value="years">years</option>
+        </select>
+      </div>
+
+      <!-- Interest Rate -->
+      <div class="form-row">
+        <label for="rate">Interest Rate: %</label>
+        <input type="number" id="rate" value="5.1250" step="0.0001" min="0" />
+      </div>
+
+      <!-- Type -->
+      <div class="form-row">
+        <label for="type">Type:</label>
+        <select id="type">
+          <option value="arrears" selected>in Arrears</option>
+          <option value="advance">in Advance</option>
+        </select>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button onclick="clearForm()">Clear</button>
+        <button class="primary" onclick="calculate()">Calculate</button>
+      </div>
+
+      <!-- Answer -->
+      <div class="answer-box">
+        <div class="answer-label">Answer:</div>
+        <div class="answer-line" id="emiLine">Monthly Payment: <span id="emiVal"></span></div>
+        <div class="answer-line" id="totalLine">Total Payment:&nbsp; <span id="totalVal"></span></div>
+        <div class="answer-line" id="interestLine">Total Interest: <span id="interestVal"></span></div>
+      </div>
+
+    </div><!-- /card-body -->
+  </div><!-- /card -->
+
+  <!-- ── Formula Panel ───────────────────────────────────────── -->
+  <div class="formula-panel">
+
+    <div class="formula-box">
+      <div class="formula-eq">
+        <em>E</em> = <em>P</em> &times; <em>r</em> &times;
+        <span class="fraction">
+          <span class="num">(1 + <em>r</em>)<sup><em>n</em></sup></span>
+          <span class="den">(1 + <em>r</em>)<sup><em>n</em></sup> &minus; 1</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-title">Where,</div>
+      <p>
+        <strong>E</strong> &nbsp;is the EMI<br />
+        <strong>P</strong> &nbsp;is the principal amount<br />
+        <strong>r</strong> &nbsp;is the monthly rate of interest<br />
+        <strong>n</strong> &nbsp;is the number of months
+      </p>
+    </div>
+
+  </div><!-- /formula-panel -->
+
+  <!-- ── JavaScript ──────────────────────────────────────────── -->
+  <script>
+    async function calculate() {
+      const principal   = document.getElementById('principal').value;
+      const tenureRaw   = parseFloat(document.getElementById('tenure').value);
+      const tenureUnit  = document.getElementById('tenureUnit').value;
+      const rate        = document.getElementById('rate').value;
+      const type        = document.getElementById('type').value;
+
+      // Convert years → months if needed
+      const tenure = tenureUnit === 'years' ? tenureRaw * 12 : tenureRaw;
+
+      // Send data to the Node.js server
+      const response = await fetch('/calculate', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ principal, tenure, rate, type })
+      });
+
+      const result = await response.json();
+
+      if (result.error) {
+        alert('Please enter valid numbers.');
+        return;
+      }
+
+      // Display results
+      document.getElementById('emiVal').textContent      = '$' + result.emi;
+      document.getElementById('totalVal').textContent    = '$' + result.totalPayment;
+      document.getElementById('interestVal').textContent = '$' + result.totalInterest;
+
+      document.getElementById('emiLine').style.display      = 'block';
+      document.getElementById('totalLine').style.display    = 'block';
+      document.getElementById('interestLine').style.display = 'block';
+    }
+
+    function clearForm() {
+      document.getElementById('principal').value  = '';
+      document.getElementById('tenure').value     = '';
+      document.getElementById('rate').value       = '';
+      document.getElementById('type').value       = 'arrears';
+      document.getElementById('tenureUnit').value = 'months';
+
+      ['emiLine','totalLine','interestLine'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+    }
+  </script>
+
+</body>
+</html>
